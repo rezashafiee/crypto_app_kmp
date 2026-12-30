@@ -18,14 +18,27 @@ class BuildKonfigConventionPlugin : Plugin<Project> {
 
             defaultConfigs {
 
-                val properties = Properties().apply {
+                val localProperties = Properties().apply {
                     rootProject.file("local.properties")
                         .takeIf { it.exists() }
                         ?.inputStream()
                         ?.use(::load)
                 }
 
-                val debugMode = properties.getProperty("debugMode") ?: throw IllegalStateException("gradle property \"debugMode\" is missing")
+                val secretProperties = Properties().apply {
+                    rootProject.file("secret.properties")
+                        .takeIf { it.exists() }
+                        ?.inputStream()
+                        ?.use(::load)
+                }
+
+                val debugMode = localProperties.getProperty("debugMode")
+                    ?: throw IllegalStateException("gradle property \"debugMode\" is missing")
+
+                val apiKey = secretProperties.getProperty("API_KEY")?.trim()
+                    ?: localProperties.getProperty("API_KEY")?.trim()
+                    ?: System.getenv("API_KEY")?.trim()
+                    ?: ""
 
                 buildConfigField(
                     type = STRING,
@@ -37,6 +50,12 @@ class BuildKonfigConventionPlugin : Plugin<Project> {
                     type = BOOLEAN,
                     name = "DEBUG_MODE",
                     value = debugMode
+                )
+
+                buildConfigField(
+                    type = STRING,
+                    name = "API_KEY",
+                    value = apiKey
                 )
             }
 
